@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AlpacaBot</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --tg-bg:var(--tg-theme-bg-color,#0a0a0a);
+    --tg-text:var(--tg-theme-text-color,#fff);
+    --tg-hint:var(--tg-theme-hint-color,#888);
+    --tg-link:var(--tg-theme-link-color,#00d4ff);
+    --tg-button:var(--tg-theme-button-color,#00ff41);
+    --tg-button-text:var(--tg-theme-button-text-color,#000);
+    --tg-secondary:var(--tg-theme-secondary-bg-color,#1a1a1a);
+    --tg-destructive:var(--tg-theme-destructive-text-color,#ff3333);
+    --green:#00ff41;--red:#ff3333;--yellow:#ffd700;
+  }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:var(--tg-bg);color:var(--tg-text);
+    font-size:15px;line-height:1.5;padding-bottom:80px;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  /* ── login ─────────────────────────────── */
+  #login{
+    display:flex;align-items:center;justify-content:center;
+    min-height:100vh;padding:2rem;
+  }
+  #login.hidden{display:none}
+  .login-card{
+    width:100%;max-width:340px;background:var(--tg-secondary);border-radius:16px;padding:2rem;
+  }
+  .login-card h2{font-size:18px;margin-bottom:.5rem}
+  .login-card p{font-size:13px;color:var(--tg-hint);margin-bottom:1.2rem}
+  .login-card input{
+    width:100%;background:var(--tg-bg);border:1px solid var(--tg-hint);
+    color:var(--tg-text);font-size:15px;padding:.8rem;border-radius:10px;outline:none;
+  }
+  .login-card button,.btn{
+    width:100%;background:var(--tg-button);color:var(--tg-button-text);
+    border:none;font-size:15px;font-weight:600;padding:.8rem;border-radius:10px;
+    margin-top:.8rem;cursor:pointer;
+  }
+
+  /* ── header ───────────────────────────── */
+  .header{
+    position:sticky;top:0;background:var(--tg-bg);padding:1rem 1rem .5rem;
+    display:flex;justify-content:space-between;align-items:center;
+    border-bottom:1px solid rgba(128,128,128,0.15);z-index:10;
+  }
+  .header h1{font-size:17px;font-weight:700}
+
+  /* ── cards ────────────────────────────── */
+  .card{
+    background:var(--tg-secondary);border-radius:14px;padding:1rem;
+    margin:.6rem 1rem;box-shadow:0 1px 3px rgba(0,0,0,0.2);
+  }
+  .card-row{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+  .card-label{font-size:12px;color:var(--tg-hint);text-transform:uppercase;letter-spacing:.5px}
+  .card-value{font-size:17px;font-weight:600}
+  .card-sub{font-size:12px;color:var(--tg-hint);margin-top:.2rem}
+
+  /* ── stat grid ────────────────────────── */
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.6rem 1rem}
+  .stat-card{
+    background:var(--tg-secondary);border-radius:12px;padding:.8rem;
+    text-align:center;
+  }
+  .stat-card .val{font-size:20px;font-weight:700}
+  .stat-card .lbl{font-size:11px;color:var(--tg-hint);margin-top:.2rem}
+
+  /* ── gauge ────────────────────────────── */
+  .gauge{height:5px;background:rgba(128,128,128,0.2);border-radius:3px;margin-top:.5rem;overflow:hidden}
+  .gauge-fill{height:100%;border-radius:3px;transition:width.4s}
+  .gauge-fill.safe{background:var(--green)}.gauge-fill.warn{background:var(--yellow)}.gauge-fill.danger{background:var(--red)}
+
+  /* ── positions ────────────────────────── */
+  .pos-item{
+    background:var(--tg-secondary);border-radius:14px;padding:1rem;margin:.6rem 1rem;
+    cursor:pointer;transition:transform .15s;
+  }
+  .pos-item:active{transform:scale(.98)}
+  .pos-symbol{font-size:17px;font-weight:700}
+  .pos-shares{font-size:12px;color:var(--tg-hint)}
+  .pos-pnl{font-size:15px;font-weight:600}
+  .pos-detail{display:none;margin-top:.5rem;padding-top:.5rem;border-top:1px solid rgba(128,128,128,0.1)}
+  .pos-detail.open{display:block}
+
+  /* ── tabs / bottom nav ───────────────── */
+  .bottom-nav{
+    position:fixed;bottom:0;left:0;right:0;background:var(--tg-secondary);
+    display:flex;border-top:1px solid rgba(128,128,128,0.15);
+    padding:.4rem 0 env(safe-area-inset-bottom,.4rem);z-index:20;
+  }
+  .nav-item{
+    flex:1;text-align:center;padding:.4rem 0;font-size:11px;
+    color:var(--tg-hint);cursor:pointer;transition:color .2s;
+    display:flex;flex-direction:column;align-items:center;gap:.15rem;
+  }
+  .nav-item.active{color:var(--tg-link)}
+  .nav-icon{font-size:20px}
+
+  /* ── actions row ──────────────────────── */
+  .actions{display:flex;gap:.5rem;margin:.4rem 1rem}
+  .actions .btn{flex:1;margin-top:0;font-size:13px;padding:.6rem}
+
+  /* ── utils ────────────────────────────── */
+  .green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}
+  .dim{color:var(--tg-hint)}.hidden{display:none!important}
+  .mt-1{margin-top:.6rem}
+  .text-center{text-align:center}
+  .pill{
+    display:inline-block;font-size:11px;padding:.15rem .5rem;
+    border-radius:10px;margin-left:.4rem;
+  }
+  .pill-green{background:rgba(0,255,65,0.15);color:var(--green)}
+  .pill-red{background:rgba(255,51,51,0.15);color:var(--red)}
+
+  /* ── skeleton ─────────────────────────── */
+  .skeleton{animation:shimmer 1.5s infinite;background:linear-gradient(90deg,var(--tg-secondary) 25%,rgba(128,128,128,0.1) 50%,var(--tg-secondary) 75%);background-size:200% 100%}
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-card">
+    <h2>🔐 AlpacaBot</h2>
+    <p>Enter your dashboard API key to connect.</p>
+    <input type="password" id="key-input" placeholder="API key…" autofocus>
+    <button onclick="unlock()">Connect</button>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="header">
+    <h1>🤖 AlpacaBot</h1>
+    <span style="font-size:13px;color:var(--tg-hint)" id="clock">--:--</span>
+  </div>
+
+  <!-- Tab: Overview -->
+  <div id="tab-overview">
+    <div class="stat-grid">
+      <div class="stat-card"><div class="val" id="cap-val">$1,000</div><div class="lbl">Working Capital</div></div>
+      <div class="stat-card"><div class="val" id="pnl-val">--</div><div class="lbl">Total P&L</div></div>
+      <div class="stat-card"><div class="val" id="pos-count">--</div><div class="lbl">Open Positions</div></div>
+      <div class="stat-card"><div class="val" id="win-rate">--</div><div class="lbl">Win Rate</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-row"><span class="card-label">Weekly Loss</span><span class="card-value" id="risk-loss">--</span></div>
+      <div class="gauge"><div class="gauge-fill safe" id="risk-gauge" style="width:0%"></div></div>
+      <div class="card-sub" id="risk-remaining"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-row"><span class="card-label">Market</span><span class="card-value" id="market-state">--</span></div>
+      <div class="card-sub">Mode: <span id="bot-mode">semi</span> · VIX: <span id="vix-val">--</span></div>
+    </div>
+  </div>
+
+  <!-- Tab: Positions -->
+  <div id="tab-positions" class="hidden">
+    <div id="positions-list"><div class="card text-center dim">No open positions</div></div>
+  </div>
+
+  <!-- Tab: Candidates -->
+  <div id="tab-candidates" class="hidden">
+    <div id="candidates-list"><div class="card text-center dim">Loading signals…</div></div>
+  </div>
+</div>
+
+<nav class="bottom-nav hidden" id="bottom-nav">
+  <div class="nav-item active" data-tab="overview"><span class="nav-icon">📊</span>Overview</div>
+  <div class="nav-item" data-tab="positions"><span class="nav-icon">📈</span>Positions</div>
+  <div class="nav-item" data-tab="candidates"><span class="nav-icon">🎯</span>Signals</div>
+</nav>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+const API = '/api';
+let apiKey = '';
+let currentTab = 'overview';
+
+// ── Telegram Web App ─────────────────────────────────────────
+const tg = window.Telegram?.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  document.documentElement.style.setProperty('--tg-bg', tg.backgroundColor || '#0a0a0a');
+  document.documentElement.style.setProperty('--tg-text', tg.textColor || '#fff');
+  document.documentElement.style.setProperty('--tg-hint', tg.hintColor || '#888');
+  document.documentElement.style.setProperty('--tg-link', tg.linkColor || '#00d4ff');
+  document.documentElement.style.setProperty('--tg-button', tg.buttonColor || '#00ff41');
+  document.documentElement.style.setProperty('--tg-button-text', tg.buttonTextColor || '#000');
+  document.documentElement.style.setProperty('--tg-secondary', tg.secondaryBackgroundColor || '#1a1a1a');
+}
+
+// ── Auth ──────────────────────────────────────────────────────
+function unlock(){
+  const k = document.getElementById('key-input').value.trim();
+  if(!k) return;
+  apiKey = k;
+  sessionStorage.setItem('ab_key', k);
+  fetchJSON('/api/health').then(r => {
+    if(!r.error){
+      document.getElementById('login').classList.add('hidden');
+      document.getElementById('app').classList.remove('hidden');
+      document.getElementById('bottom-nav').classList.remove('hidden');
+      if(tg) tg.MainButton.hide();
+      refresh();setInterval(refresh, 20000);
+      setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),30000);
+      document.getElementById('clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    }else{alert('Invalid key')}
+  });
+}
+(function(){
+  const s = sessionStorage.getItem('ab_key');
+  if(s){apiKey=s;document.getElementById('key-input').value=s;unlock()}
+})();
+
+// ── API ───────────────────────────────────────────────────────
+async function fetchJSON(path){
+  try{
+    const r = await fetch(API+path,{headers:{Authorization:'Bearer '+apiKey}});
+    if(!r.ok) throw new Error(r.status);
+    return await r.json();
+  }catch(e){return {error:e.message}}
+}
+
+async function refresh(){
+  const [status, risk, positions, perf, candidates] = await Promise.all([
+    fetchJSON('/api/status'),fetchJSON('/api/risk'),fetchJSON('/api/positions'),
+    fetchJSON('/api/performance'),fetchJSON('/api/candidates'),
+  ]);
+  renderOverview(status,risk,perf);
+  renderPositions(positions);
+  renderCandidates(candidates);
+}
+
+// ── Overview Tab ──────────────────────────────────────────────
+function renderOverview(s,r,p){
+  if(!s||s.error) return;
+  const a = s.account||{};
+  document.getElementById('cap-val').textContent = '$'+((a.working_capital||1000)).toLocaleString();
+  document.getElementById('bot-mode').textContent = (s.bot||{}).mode||'semi';
+  document.getElementById('market-state').innerHTML = (s.bot||{}).market_open?'<span class="green">● OPEN</span>':'<span class="red">● CLOSED</span>';
+
+  if(r&&!r.error){
+    const w = r.weekly||{};
+    document.getElementById('risk-loss').textContent = '$'+((w.realized_loss||0)).toLocaleString()+' / $'+((w.max_loss||0)).toLocaleString();
+    const pct = w.pct_used||0;
+    const g = document.getElementById('risk-gauge');
+    g.style.width = Math.min(pct,100)+'%';
+    g.className = 'gauge-fill '+(pct>80?'danger':pct>50?'warn':'safe');
+    document.getElementById('risk-remaining').textContent = '$'+((w.remaining||0).toFixed(0))+' remaining';
+  }
+
+  if(p&&!p.error){
+    const at = p.all_time||{};
+    document.getElementById('pnl-val').innerHTML = '<span class="'+(at.total_pnl>=0?'green':'red')+'">$'+(at.total_pnl||0).toFixed(0)+'</span>';
+    document.getElementById('win-rate').innerHTML = (at.win_rate||0)+'<span style="font-size:11px">%</span>';
+  }
+
+  document.getElementById('vix-val').textContent = '';
+  fetchJSON('/api/intel').then(d=>{
+    if(d&&!d.error&&d.vix) document.getElementById('vix-val').textContent = d.vix;
+  });
+}
+
+// ── Positions Tab ─────────────────────────────────────────────
+function renderPositions(d){
+  if(d&&d.error) return;
+  const pos = (d||{}).positions||[];
+  document.getElementById('pos-count').textContent = pos.length;
+  const list = document.getElementById('positions-list');
+  if(!pos.length){list.innerHTML='<div class="card text-center dim">No open positions</div>';return}
+
+  const totalPnl = d.total_unrealized_pnl||0;
+  list.innerHTML = `
+    <div class="card" style="margin-bottom:.2rem">
+      <div class="card-row"><span>Total Unrealized P&L</span><span class="${totalPnl>=0?'green':'red'}" style="font-weight:700">$${totalPnl.toFixed(2)}</span></div>
+    </div>
+  `+pos.map((p,i)=>{
+    const pnl = p.unrealized_pnl||0;
+    const pct = p.unrealized_pnl_pct||0;
+    return `
+    <div class="pos-item" onclick="togglePos(${i})">
+      <div class="card-row">
+        <div><div class="pos-symbol">${esc(p.symbol)}</div><div class="pos-shares">${p.quantity} shares · entry $${(p.avg_price||0).toFixed(2)}</div></div>
+        <div style="text-align:right">
+          <div class="pos-pnl ${pnl>=0?'green':'red'}">$${pnl.toFixed(2)}</div>
+          <div class="pos-shares">${pct>=0?'+':''}${pct.toFixed(1)}%</div>
+        </div>
+      </div>
+      <div class="pos-detail" id="pos-detail-${i}">
+        <div class="card-row" style="margin-top:.3rem">
+          <span class="dim">Current</span><span>$${(p.current_price||0).toFixed(2)}</span>
+        </div>
+        <div class="card-row"><span class="dim">Market Value</span><span>$${(p.market_value||0).toFixed(2)}</span></div>
+        <div class="card-row"><span class="dim">Class</span><span>${esc(p.asset_class||'equity')}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function togglePos(i){
+  const el = document.getElementById('pos-detail-'+i);
+  if(el) el.classList.toggle('open');
+}
+
+// ── Candidates Tab ────────────────────────────────────────────
+function renderCandidates(d){
+  if(d&&d.error) return;
+  const cs = (d||{}).candidates||[];
+  const list = document.getElementById('candidates-list');
+  if(!cs.length){list.innerHTML='<div class="card text-center dim">No signals right now</div>';return}
+
+  list.innerHTML = `<div class="card" style="margin-bottom:.2rem;font-size:13px;color:var(--tg-hint)">${d.passed||0} of ${d.scanned||0} symbols passed the backtested rules</div>`
+  +cs.slice(0,12).map(c=>{
+    const badge = c.signal==='strong'?'pill-green':c.signal==='moderate'?'':'pill-red';
+    return `
+    <div class="pos-item">
+      <div class="card-row">
+        <div><div class="pos-symbol">${esc(c.symbol)} <span class="pill ${badge}" style="font-size:10px">${esc(c.signal||'weak')}</span></div>
+        <div class="pos-shares">${esc(c.strategy||'')} · $${(c.price||0).toFixed(2)}</div></div>
+        <div style="font-size:12px"><span class="dim">RSI</span> ${c.rsi!=null?c.rsi.toFixed(0):'—'}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Tabs ──────────────────────────────────────────────────────
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click',()=>{
+    document.querySelectorAll('.nav-item').forEach(e=>e.classList.remove('active'));
+    el.classList.add('active');
+    currentTab = el.dataset.tab;
+    document.querySelectorAll('[id^="tab-"]').forEach(t=>t.classList.add('hidden'));
+    document.getElementById('tab-'+currentTab).classList.remove('hidden');
+  });
+});
+
+function esc(s){return s==null?'':String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+document.getElementById('key-input').addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+</script>
+</body>
+</html>
