@@ -269,9 +269,10 @@ function renderStatus(d) {
   document.getElementById('status-tag').textContent = b.market_open ? 'market open' : 'market closed';
   document.getElementById('panel-status').innerHTML = `
     <div class="stat-row"><span>mode</span><span class="stat-val ${b.mode==='auto'?'green':'yellow'}">${esc(b.mode)}</span></div>
+    <div class="stat-row"><span>working capital</span><span class="stat-val cyan">$${(a.working_capital||1000).toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+    <div class="stat-row"><span>total equity</span><span class="stat-val dim">$${(a.total_equity||0).toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
     <div class="stat-row"><span>uptime</span><span class="stat-val dim">${esc(b.uptime)}</span></div>
     <div class="stat-row"><span>market</span><span class="stat-val ${b.market_open?'green':'dim'}">${b.market_open?'OPEN':'CLOSED'}</span></div>
-    <div class="stat-row"><span>account</span><span class="stat-val cyan">$${(a.value||0).toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
     <div class="stat-row"><span>max pos</span><span class="stat-val dim">${(a.params||{}).max_positions||'—'}</span></div>
     <div style="margin-top:.6rem;border-top:1px solid var(--border);padding-top:.3rem;font-size:10px;opacity:.5">${esc(s.current_time)} · ${esc(s.day_of_week)}</div>
   `;
