@@ -5,55 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>alpacabot — trading terminal</title>
 <style>
-  /* ── Terminal Base ────────────────────────────────────────── */
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
     --green: #00ff41; --green-dim: #008f22; --red: #ff3333; --yellow: #ffd700;
     --cyan: #00d4ff; --bg: #0a0a0a; --panel: #111; --border: #1a3a1a;
     --font: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
   }
-
   body {
     background: var(--bg); color: var(--green); font: 13px/1.65 var(--font);
     min-height: 100vh; overflow-x: hidden;
   }
-
-  /* Scanlines overlay */
   body::after {
     content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: repeating-linear-gradient(
-      0deg, rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 2px,
-      transparent 2px, transparent 4px
-    );
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 2px, transparent 2px, transparent 4px);
     pointer-events: none; z-index: 999;
   }
-
-  /* ── Login Gate ────────────────────────────────────────────── */
   #login {
     position: fixed; inset: 0; background: var(--bg); z-index: 1001;
     display: flex; align-items: center; justify-content: center;
   }
   #login.hidden { display: none; }
   .login-box {
-    border: 1px solid var(--border); background: var(--panel); padding: 2rem;
-    width: 460px; max-width: 90vw;
+    border: 1px solid var(--border); background: var(--panel); padding: 2rem; width: 460px; max-width: 90vw;
   }
   .login-box h2 { font-size: 14px; margin-bottom: .5rem; color: var(--cyan); }
   .login-box p { font-size: 11px; opacity: .6; margin-bottom: 1rem; }
   .login-box input {
     width: 100%; background: var(--bg); border: 1px solid var(--border);
-    color: var(--green); font: 13px var(--font); padding: .6rem .8rem;
-    outline: none; margin-bottom: 1rem;
+    color: var(--green); font: 13px var(--font); padding: .6rem .8rem; outline: none; margin-bottom: 1rem;
   }
   .login-box input:focus { border-color: var(--green); }
   .login-box button {
-    background: var(--green-dim); border: none; color: #fff;
-    font: 13px var(--font); padding: .6rem 1.2rem; cursor: pointer;
+    background: var(--green-dim); border: none; color: #fff; font: 13px var(--font);
+    padding: .6rem 1.2rem; cursor: pointer;
   }
   .login-box button:hover { background: var(--green); color: #000; }
   #login-error { color: var(--red); font-size: 11px; margin-top: .5rem; display: none; }
 
-  /* ── Layout ────────────────────────────────────────────────── */
   header {
     border-bottom: 1px solid var(--border); padding: .6rem 1.2rem;
     display: flex; align-items: center; justify-content: space-between;
@@ -64,27 +52,27 @@
   @keyframes blink { 50% { opacity: 0; } }
   header .meta { opacity: .5; font-size: 11px; }
 
-  main { padding: 1.2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; max-width: 1400px; margin: 0 auto; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-
-  /* ── Panels ───────────────────────────────────────────────── */
-  .panel {
-    border: 1px solid var(--border); background: var(--panel);
-    overflow: hidden;
+  main {
+    padding: 1rem; display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: .8rem; max-width: 1600px; margin: 0 auto;
   }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+
+  .panel { border: 1px solid var(--border); background: var(--panel); overflow: hidden; }
   .panel.full { grid-column: 1 / -1; }
+  .panel.wide { grid-column: span 2; }
   .panel-header {
-    border-bottom: 1px solid var(--border); padding: .4rem .8rem;
-    font-size: 11px; color: var(--cyan); display: flex; align-items: center;
-    justify-content: space-between;
+    border-bottom: 1px solid var(--border); padding: .35rem .7rem;
+    font-size: 11px; color: var(--cyan); display: flex; align-items: center; justify-content: space-between;
   }
   .panel-header .tag { opacity: .5; font-size: 10px; }
-  .panel-body { padding: .8rem; max-height: 400px; overflow-y: auto; }
+  .panel-body { padding: .7rem; max-height: 380px; overflow-y: auto; }
   .panel-body::-webkit-scrollbar { width: 4px; }
   .panel-body::-webkit-scrollbar-track { background: var(--bg); }
   .panel-body::-webkit-scrollbar-thumb { background: var(--border); }
 
-  /* ── Typography ────────────────────────────────────────────── */
   .prompt { color: var(--cyan); }
   .dim { opacity: .5; }
   .green { color: var(--green); }
@@ -92,13 +80,13 @@
   .yellow { color: var(--yellow); }
   .cyan { color: var(--cyan); }
 
-  table { width: 100%; border-collapse: collapse; font-size: 12px; }
-  th { text-align: left; color: var(--cyan); font-weight: 400; padding: .3rem .5rem;
+  table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  th { text-align: left; color: var(--cyan); font-weight: 400; padding: .2rem .4rem;
        border-bottom: 1px solid var(--border); font-size: 10px; text-transform: uppercase; }
-  td { padding: .3rem .5rem; border-bottom: 1px solid rgba(0,255,65,0.05); }
+  td { padding: .2rem .4rem; border-bottom: 1px solid rgba(0,255,65,0.05); }
   tr:hover td { background: rgba(0,255,65,0.02); }
 
-  .stat-row { display: flex; justify-content: space-between; padding: .25rem 0; font-size: 12px; }
+  .stat-row { display: flex; justify-content: space-between; padding: .2rem 0; font-size: 11px; }
   .stat-row + .stat-row { border-top: 1px solid rgba(0,255,65,0.04); }
   .stat-val { font-weight: 600; }
 
@@ -110,7 +98,23 @@
   .loading { opacity: .4; }
   .error-block { color: var(--red); font-size: 11px; padding: .5rem; }
 
-  /* ── Footer ──────────────────────────────────────────────── */
+  /* Risk gauge */
+  .gauge-bar {
+    height: 6px; background: var(--border); border-radius: 3px; margin-top: .3rem; overflow: hidden;
+  }
+  .gauge-fill { height: 100%; border-radius: 3px; transition: width .5s; }
+  .gauge-fill.safe { background: var(--green); }
+  .gauge-fill.warn { background: var(--yellow); }
+  .gauge-fill.danger { background: var(--red); }
+
+  /* Live log lines */
+  .log-line { font-size: 10px; padding: .15rem 0; border-bottom: 1px solid rgba(0,255,65,0.03);
+              display: flex; gap: .5rem; }
+  .log-line .log-icon { width: 16px; flex-shrink: 0; }
+  .log-line .log-tool { color: var(--cyan); }
+  .log-line .log-decision { opacity: .7; }
+  .log-line .log-at { opacity: .3; font-size: 9px; margin-left: auto; white-space: nowrap; }
+
   footer {
     border-top: 1px solid var(--border); padding: .5rem 1.2rem;
     font-size: 10px; opacity: .4; display: flex; justify-content: space-between;
@@ -122,38 +126,56 @@
 </head>
 <body>
 
-<!-- ── Login Gate ──────────────────────────────────────────────── -->
+<!-- Login -->
 <div id="login">
   <div class="login-box">
     <h2>alpacabot ~ authenticate</h2>
-    <p>Enter your dashboard API key to access the trading terminal.</p>
+    <p>Enter your dashboard API key.</p>
     <input type="password" id="api-key-input" placeholder="Paste dashboard API key…" autofocus>
     <button onclick="unlock()">unlock ▸</button>
     <div id="login-error">Invalid key — try again.</div>
   </div>
 </div>
 
-<!-- ── Header ─────────────────────────────────────────────────── -->
+<!-- Header -->
 <header>
   <span><span class="host">alpacabot@ec2</span>:<span class="dim">~/trading</span>$ <span class="dot">█</span></span>
   <span class="meta" id="clock">---</span>
 </header>
 
-<!-- ── Main Grid ──────────────────────────────────────────────── -->
+<!-- Main -->
 <main>
   <!-- Status -->
   <div class="panel">
-    <div class="panel-header"><span>📡 system_status</span><span class="tag" id="status-tag">---</span></div>
+    <div class="panel-header"><span>📡 status</span><span class="tag" id="status-tag">---</span></div>
     <div class="panel-body" id="panel-status"><span class="loading">loading…</span></div>
+  </div>
+
+  <!-- Risk -->
+  <div class="panel">
+    <div class="panel-header"><span>⚠️ risk</span><span class="tag" id="risk-tag">---</span></div>
+    <div class="panel-body" id="panel-risk"><span class="loading">loading…</span></div>
   </div>
 
   <!-- Performance -->
   <div class="panel">
-    <div class="panel-header"><span>📊 performance</span><span class="tag" id="perf-tag">---</span></div>
+    <div class="panel-header"><span>📊 p&l</span><span class="tag" id="perf-tag">---</span></div>
     <div class="panel-body" id="panel-perf"><span class="loading">loading…</span></div>
   </div>
 
-  <!-- Positions (full width) -->
+  <!-- Candidates -->
+  <div class="panel wide">
+    <div class="panel-header"><span>🎯 candidates</span><span class="tag" id="cand-tag">---</span></div>
+    <div class="panel-body" id="panel-candidates"><span class="loading">loading…</span></div>
+  </div>
+
+  <!-- Agent Log -->
+  <div class="panel">
+    <div class="panel-header"><span>🤖 live_feed</span><span class="tag" id="log-tag">---</span></div>
+    <div class="panel-body" id="panel-log" style="max-height:300px"><span class="loading">loading…</span></div>
+  </div>
+
+  <!-- Positions -->
   <div class="panel full">
     <div class="panel-header"><span>📈 positions</span><span class="tag" id="pos-tag">---</span></div>
     <div class="panel-body" id="panel-positions"><span class="loading">loading…</span></div>
@@ -161,13 +183,13 @@
 
   <!-- Trades -->
   <div class="panel">
-    <div class="panel-header"><span>📋 recent_trades</span><span class="tag" id="trades-tag">---</span></div>
+    <div class="panel-header"><span>📋 trades</span><span class="tag" id="trades-tag">---</span></div>
     <div class="panel-body" id="panel-trades"><span class="loading">loading…</span></div>
   </div>
 
   <!-- Intel -->
   <div class="panel">
-    <div class="panel-header"><span>📰 intelligence</span><span class="tag" id="intel-tag">---</span></div>
+    <div class="panel-header"><span>📰 intel</span><span class="tag" id="intel-tag">---</span></div>
     <div class="panel-body" id="panel-intel"><span class="loading">loading…</span></div>
   </div>
 </main>
@@ -178,16 +200,13 @@
 </footer>
 
 <script>
-// ── Config ────────────────────────────────────────────────────
-const API_BASE = 'http://44.209.209.5:8080';  // EC2 IP
-const REFRESH_MS = 15000;   // refresh every 15 seconds
-
+const API_BASE = 'http://44.209.209.5:8080';
+const REFRESH_MS = 15000;
 let apiKey = '';
 
 // ── Auth ──────────────────────────────────────────────────────
 function unlock() {
-  const input = document.getElementById('api-key-input');
-  const key = input.value.trim();
+  const key = document.getElementById('api-key-input').value.trim();
   if (!key) return;
   apiKey = key;
   sessionStorage.setItem('alpacabot_dash_key', key);
@@ -195,245 +214,223 @@ function unlock() {
     if (ok) {
       document.getElementById('login').classList.add('hidden');
       document.getElementById('login-error').style.display = 'none';
-      fetchAll();
-      setInterval(fetchAll, REFRESH_MS);
-      setInterval(updateClock, 1000);
-      updateClock();
+      fetchAll(); setInterval(fetchAll, REFRESH_MS); setInterval(updateClock, 1000); updateClock();
     } else {
       document.getElementById('login-error').style.display = 'block';
-      apiKey = '';
-      sessionStorage.removeItem('alpacabot_dash_key');
+      apiKey = ''; sessionStorage.removeItem('alpacabot_dash_key');
     }
   });
 }
-
 async function testAuth() {
-  try {
-    const r = await fetch(`${API_BASE}/api/status`, {
-      headers: { 'Authorization': `Bearer ${apiKey}` }
-    });
-    return r.ok;
-  } catch { return false; }
+  try { const r = await fetch(`${API_BASE}/api/status`, { headers: { Authorization: `Bearer ${apiKey}` } }); return r.ok; }
+  catch { return false; }
 }
-
-// Restore from sessionStorage
 (function() {
-  const saved = sessionStorage.getItem('alpacabot_dash_key');
-  if (saved) {
-    apiKey = saved;
-    document.getElementById('api-key-input').value = saved;
-    testAuth().then(ok => {
-      if (ok) {
-        document.getElementById('login').classList.add('hidden');
-        fetchAll();
-        setInterval(fetchAll, REFRESH_MS);
-        setInterval(updateClock, 1000);
-        updateClock();
-      }
-    });
+  const s = sessionStorage.getItem('alpacabot_dash_key');
+  if (s) { apiKey = s; document.getElementById('api-key-input').value = s;
+    testAuth().then(ok => { if (ok) {
+      document.getElementById('login').classList.add('hidden');
+      fetchAll(); setInterval(fetchAll, REFRESH_MS); setInterval(updateClock, 1000); updateClock();
+    }});
   }
 })();
 
-// ── API Fetch ─────────────────────────────────────────────────
-const headers = () => ({ 'Authorization': `Bearer ${apiKey}` });
-
-async function fetchJSON(path) {
-  const indicator = document.getElementById('refresh-indicator');
-  indicator.classList.add('active');
+// ── API ───────────────────────────────────────────────────────
+const hdrs = () => ({ Authorization: `Bearer ${apiKey}` });
+async function fjson(path) {
+  document.getElementById('refresh-indicator').classList.add('active');
   try {
-    const r = await fetch(`${API_BASE}${path}`, { headers: headers() });
+    const r = await fetch(`${API_BASE}${path}`, { headers: hdrs() });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return await r.json();
-  } catch (e) {
-    return { error: e.message };
-  } finally {
-    setTimeout(() => indicator.classList.remove('active'), 300);
-  }
+  } catch (e) { return { error: e.message }; }
+  finally { setTimeout(() => document.getElementById('refresh-indicator').classList.remove('active'), 300); }
 }
 
 async function fetchAll() {
-  const [status, positions, trades, perf, intel] = await Promise.all([
-    fetchJSON('/api/status'),
-    fetchJSON('/api/positions'),
-    fetchJSON('/api/trades?limit=15'),
-    fetchJSON('/api/performance'),
-    fetchJSON('/api/intel'),
+  const [status, risk, positions, trades, perf, intel, candidates, agentLog] = await Promise.all([
+    fjson('/api/status'), fjson('/api/risk'), fjson('/api/positions'),
+    fjson('/api/trades?limit=15'), fjson('/api/performance'), fjson('/api/intel'),
+    fjson('/api/candidates'), fjson('/api/agent-log?limit=25'),
   ]);
-  renderStatus(status);
-  renderPositions(positions);
-  renderTrades(trades);
-  renderPerformance(perf);
-  renderIntel(intel);
+  renderStatus(status); renderRisk(risk); renderPositions(positions);
+  renderTrades(trades); renderPerformance(perf); renderIntel(intel);
+  renderCandidates(candidates); renderAgentLog(agentLog);
   updateFooter(status);
 }
 
-// ── Renderers ──────────────────────────────────────────────────
-function renderStatus(d) {
-  if (d.error) {
-    document.getElementById('panel-status').innerHTML = `<span class="error-block">${d.error}</span>`;
-    return;
-  }
-  const b = d.bot || {};
-  const a = d.account || {};
-  const s = d.schedule || {};
-  document.getElementById('status-tag').textContent = b.market_open ? 'market open' : 'market closed';
+// ── Escape ────────────────────────────────────────────────────
+const esc = s => s == null ? '' : String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
+// ── Status ────────────────────────────────────────────────────
+function renderStatus(d) {
+  if (d.error) { document.getElementById('panel-status').innerHTML = `<span class="error-block">${esc(d.error)}</span>`; return; }
+  const b = d.bot || {}, a = d.account || {}, s = d.schedule || {};
+  document.getElementById('status-tag').textContent = b.market_open ? 'market open' : 'market closed';
   document.getElementById('panel-status').innerHTML = `
-    <div class="stat-row"><span>mode</span><span class="stat-val ${b.mode === 'auto' ? 'green' : 'yellow'}">${b.mode}</span></div>
-    <div class="stat-row"><span>uptime</span><span class="stat-val dim">${b.uptime}</span></div>
-    <div class="stat-row"><span>market</span><span class="stat-val ${b.market_open ? 'green' : 'dim'}">${b.market_open ? 'OPEN' : 'CLOSED'}</span></div>
-    <div class="stat-row"><span>account</span><span class="stat-val cyan">$${(a.value || 0).toLocaleString(undefined, {minimumFractionDigits:2})}</span></div>
-    <div class="stat-row"><span>max positions</span><span class="stat-val dim">${(a.params || {}).max_positions || '—'}</span></div>
-    <div class="stat-row"><span>preferred</span><span class="stat-val dim" style="font-size:10px">${((a.params || {}).preferred_strategies || []).join(', ') || '—'}</span></div>
-    <div style="margin-top:.8rem;border-top:1px solid var(--border);padding-top:.4rem;font-size:10px;opacity:.5">
-      ${s.current_time} · ${s.day_of_week}
+    <div class="stat-row"><span>mode</span><span class="stat-val ${b.mode==='auto'?'green':'yellow'}">${esc(b.mode)}</span></div>
+    <div class="stat-row"><span>uptime</span><span class="stat-val dim">${esc(b.uptime)}</span></div>
+    <div class="stat-row"><span>market</span><span class="stat-val ${b.market_open?'green':'dim'}">${b.market_open?'OPEN':'CLOSED'}</span></div>
+    <div class="stat-row"><span>account</span><span class="stat-val cyan">$${(a.value||0).toLocaleString(undefined,{minimumFractionDigits:2})}</span></div>
+    <div class="stat-row"><span>max pos</span><span class="stat-val dim">${(a.params||{}).max_positions||'—'}</span></div>
+    <div style="margin-top:.6rem;border-top:1px solid var(--border);padding-top:.3rem;font-size:10px;opacity:.5">${esc(s.current_time)} · ${esc(s.day_of_week)}</div>
+  `;
+}
+
+// ── Risk ──────────────────────────────────────────────────────
+function renderRisk(d) {
+  if (d.error) { document.getElementById('panel-risk').innerHTML = `<span class="error-block">${esc(d.error)}</span>`; return; }
+  const w = d.weekly || {}, lim = d.limits || {};
+  const pct = w.pct_used || 0;
+  const gaugeClass = pct > 80 ? 'danger' : pct > 50 ? 'warn' : 'safe';
+  const ks = d.kill_switch ? '<span class="badge badge-err">KILL SWITCH</span>' : '<span class="badge badge-ok">ACTIVE</span>';
+  document.getElementById('risk-tag').textContent = `loss $${w.realized_loss||0}/$${w.max_loss||0}`;
+  document.getElementById('panel-risk').innerHTML = `
+    <div class="stat-row"><span>kill switch</span>${ks}</div>
+    <div class="stat-row"><span>weekly loss</span><span class="stat-val ${pct>50?'red':'green'}">$${(w.realized_loss||0).toFixed(2)} / $${w.max_loss||0}</span></div>
+    <div class="gauge-bar"><div class="gauge-fill ${gaugeClass}" style="width:${Math.min(pct,100)}%"></div></div>
+    <div class="stat-row" style="margin-top:.4rem"><span>remaining</span><span class="stat-val dim">$${(w.remaining||0).toFixed(2)}</span></div>
+    <div class="stat-row"><span>trades this wk</span><span class="stat-val dim">${d.week_trades||0} total / ${d.week_closed||0} closed</span></div>
+    <div style="margin-top:.5rem;border-top:1px solid var(--border);padding-top:.3rem;font-size:10px;opacity:.5">
+      max pos ${lim.max_positions||'—'} · notional $${lim.max_stock_notional||'—'} · min pop ${lim.min_pop||'—'}%
     </div>
   `;
 }
 
+// ── Positions ─────────────────────────────────────────────────
 function renderPositions(d) {
-  if (d.error) {
-    document.getElementById('panel-positions').innerHTML = `<span class="error-block">${d.error}</span>`;
-    return;
-  }
-  const tag = document.getElementById('pos-tag');
+  if (d.error) { document.getElementById('panel-positions').innerHTML = `<span class="error-block">${esc(d.error)}</span>`; return; }
   const pnl = d.total_unrealized_pnl || 0;
-  tag.textContent = `${d.position_count} positions · P&L $${pnl.toFixed(2)}`;
-  tag.className = 'tag ' + (pnl >= 0 ? 'green' : 'red');
-
+  document.getElementById('pos-tag').textContent = `${d.position_count} positions · P&L $${pnl.toFixed(2)}`;
+  document.getElementById('pos-tag').className = 'tag ' + (pnl >= 0 ? 'green' : 'red');
   const pos = d.positions || [];
-  if (!pos.length) {
-    document.getElementById('panel-positions').innerHTML = '<span class="dim">No open positions.</span>';
-    return;
-  }
-
-  const rows = pos.map(p => `
-    <tr>
-      <td><strong>${p.symbol}</strong></td>
-      <td class="dim">${p.asset_class || 'equity'}</td>
-      <td>${p.quantity}</td>
-      <td>$${(p.avg_price || 0).toFixed(2)}</td>
-      <td>$${(p.current_price || 0).toFixed(2)}</td>
-      <td>$${(p.market_value || 0).toFixed(2)}</td>
-      <td class="${(p.unrealized_pnl||0) >= 0 ? 'green' : 'red'}">
-        $${(p.unrealized_pnl||0).toFixed(2)} (${(p.unrealized_pnl_pct||0).toFixed(1)}%)
-      </td>
-    </tr>
-  `).join('');
-
+  if (!pos.length) { document.getElementById('panel-positions').innerHTML = '<span class="dim">No open positions.</span>'; return; }
   document.getElementById('panel-positions').innerHTML = `
     <table>
       <thead><tr><th>Symbol</th><th>Class</th><th>Qty</th><th>Entry</th><th>Current</th><th>Value</th><th>P&L</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-  `;
+      <tbody>${pos.map(p => `
+        <tr>
+          <td><strong>${esc(p.symbol)}</strong></td><td class="dim">${esc(p.asset_class||'equity')}</td>
+          <td>${p.quantity}</td><td>$${(p.avg_price||0).toFixed(2)}</td><td>$${(p.current_price||0).toFixed(2)}</td>
+          <td>$${(p.market_value||0).toFixed(2)}</td>
+          <td class="${(p.unrealized_pnl||0)>=0?'green':'red'}">$${(p.unrealized_pnl||0).toFixed(2)} (${(p.unrealized_pnl_pct||0).toFixed(1)}%)</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
 }
 
+// ── Trades ────────────────────────────────────────────────────
 function renderTrades(d) {
-  if (d.error) {
-    document.getElementById('panel-trades').innerHTML = `<span class="error-block">${d.error}</span>`;
-    return;
-  }
+  if (d.error) { document.getElementById('panel-trades').innerHTML = `<span class="error-block">${esc(d.error)}</span>`; return; }
   const trades = d.trades || [];
   document.getElementById('trades-tag').textContent = `${trades.length} records`;
-
-  if (!trades.length) {
-    document.getElementById('panel-trades').innerHTML = '<span class="dim">No trades yet.</span>';
-    return;
-  }
-
-  const rows = trades.map(t => `
-    <tr>
-      <td><strong>${t.symbol}</strong></td>
-      <td class="dim">${t.strategy || t.asset_class || '—'}</td>
-      <td>${t.side || ''} ${t.quantity || 1}</td>
-      <td class="${(t.realized_pnl||0) >= 0 ? 'green' : 'red'}">
-        ${t.realized_pnl != null ? '$'+Number(t.realized_pnl).toFixed(2) : 'open'}
-      </td>
-      <td class="dim" style="font-size:10px">${(t.opened_at || '').slice(0,16)}</td>
-    </tr>
-  `).join('');
-
+  if (!trades.length) { document.getElementById('panel-trades').innerHTML = '<span class="dim">No trades yet.</span>'; return; }
   document.getElementById('panel-trades').innerHTML = `
     <table>
-      <thead><tr><th>Symbol</th><th>Strategy</th><th>Size</th><th>P&L</th><th>Opened</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>
-  `;
+      <thead><tr><th>Sym</th><th>Strat</th><th>Sz</th><th>P&L</th><th>Opened</th></tr></thead>
+      <tbody>${trades.map(t => `
+        <tr>
+          <td><strong>${esc(t.symbol)}</strong></td><td class="dim">${esc(t.strategy||t.asset_class||'—')}</td>
+          <td>${esc(t.side||'')} ${t.quantity||1}</td>
+          <td class="${(t.realized_pnl||0)>=0?'green':'red'}">${t.realized_pnl!=null?'$'+Number(t.realized_pnl).toFixed(2):'open'}</td>
+          <td class="dim" style="font-size:10px">${(t.opened_at||'').slice(0,16)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
 }
 
+// ── Performance ───────────────────────────────────────────────
 function renderPerformance(d) {
-  if (d.error) {
-    document.getElementById('panel-perf').innerHTML = `<span class="error-block">${d.error}</span>`;
-    return;
-  }
-  const at = d.all_time || {};
-  const wk = d.this_week || {};
-  const wr = at.win_rate || 0;
-  document.getElementById('perf-tag').textContent = `win rate ${wr}%`;
-
+  if (d.error) { document.getElementById('panel-perf').innerHTML = `<span class="error-block">${esc(d.error)}</span>`; return; }
+  const at = d.all_time || {}, wk = d.this_week || {};
+  document.getElementById('perf-tag').textContent = `wr ${at.win_rate||0}%`;
   let html = `
     <div class="stat-row"><span>total p&l</span><span class="stat-val ${(at.total_pnl||0)>=0?'green':'red'}">$${(at.total_pnl||0).toFixed(2)}</span></div>
     <div class="stat-row"><span>this week</span><span class="stat-val ${(wk.pnl||0)>=0?'green':'red'}">$${(wk.pnl||0).toFixed(2)}</span></div>
-    <div class="stat-row"><span>win rate</span><span class="stat-val">${wr}% (${at.wins||0}W / ${at.losses||0}L)</span></div>
-    <div class="stat-row"><span>avg win</span><span class="stat-val green">$${(at.avg_win||0).toFixed(2)}</span></div>
-    <div class="stat-row"><span>avg loss</span><span class="stat-val red">$${(at.avg_loss||0).toFixed(2)}</span></div>
-    <div class="stat-row"><span>best trade</span><span class="stat-val green">$${(at.best_trade||0).toFixed(2)}</span></div>
-    <div class="stat-row"><span>worst trade</span><span class="stat-val red">$${(at.worst_trade||0).toFixed(2)}</span></div>
-    <div class="stat-row"><span>closed trades</span><span class="stat-val dim">${at.closed||0} / ${at.total_trades||0}</span></div>
+    <div class="stat-row"><span>win rate</span><span class="stat-val">${at.win_rate||0}% (${at.wins||0}W/${at.losses||0}L)</span></div>
+    <div class="stat-row"><span>avg win/loss</span><span class="stat-val"><span class="green">$${(at.avg_win||0).toFixed(2)}</span> / <span class="red">$${(at.avg_loss||0).toFixed(2)}</span></span></div>
+    <div class="stat-row"><span>best / worst</span><span class="stat-val"><span class="green">$${(at.best_trade||0).toFixed(2)}</span> / <span class="red">$${(at.worst_trade||0).toFixed(2)}</span></span></div>
+    <div class="stat-row"><span>closed</span><span class="stat-val dim">${at.closed||0} / ${at.total_trades||0}</span></div>
   `;
-
-  // Strategy breakdown
   const strats = d.by_strategy || [];
   if (strats.length) {
-    html += '<div style="margin-top:.6rem;border-top:1px solid var(--border);padding-top:.4rem;font-size:10px;opacity:.6">';
-    strats.forEach(s => {
-      const sign = (s.total_pnl||0) >= 0 ? '+' : '';
-      html += `<span>${s.strategy}: ${sign}$${(s.total_pnl||0).toFixed(2)} (${s.count}t, ${s.wins}w)</span><br>`;
-    });
+    html += '<div style="margin-top:.5rem;border-top:1px solid var(--border);padding-top:.3rem;font-size:10px;opacity:.6">';
+    strats.forEach(s => { html += `<span>${esc(s.strategy)}: ${(s.total_pnl||0)>=0?'+':''}$${(s.total_pnl||0).toFixed(2)} (${s.count}t, ${s.wins}w)</span><br>`; });
     html += '</div>';
   }
-
   document.getElementById('panel-perf').innerHTML = html;
 }
 
+// ── Intel ─────────────────────────────────────────────────────
 function renderIntel(d) {
-  if (d.error) {
-    document.getElementById('panel-intel').innerHTML = `<span class="error-block">${d.error}</span>`;
-    return;
-  }
-  document.getElementById('intel-tag').textContent = `vix ${d.vix || '—'}`;
-
+  if (d.error) { document.getElementById('panel-intel').innerHTML = `<span class="error-block">${esc(d.error)}</span>`; return; }
+  document.getElementById('intel-tag').textContent = `vix ${d.vix||'—'}`;
   let html = '';
   if (d.vix) {
-    html += `<div class="stat-row"><span>VIX</span><span class="stat-val ${d.vix < 20 ? 'green' : 'yellow'}">${d.vix}</span></div>`;
-    html += `<div class="stat-row"><span>guidance</span><span class="stat-val dim" style="font-size:11px">${d.vix_guidance || '—'}</span></div>`;
+    html += `<div class="stat-row"><span>VIX</span><span class="stat-val ${d.vix<20?'green':'yellow'}">${d.vix}</span></div>`;
+    html += `<div class="stat-row"><span>guidance</span><span class="stat-val dim" style="font-size:11px">${esc(d.vix_guidance||'—')}</span></div>`;
   }
-  if ((d.recent_news || []).length) {
-    html += '<div style="margin-top:.5rem;font-size:11px">';
-    (d.recent_news || []).forEach(h => {
-      html += `<div style="margin-bottom:.2rem;opacity:.7">▸ ${h}</div>`;
-    });
+  if ((d.recent_news||[]).length) {
+    html += '<div style="margin-top:.4rem;font-size:10px">';
+    (d.recent_news||[]).slice(0,8).forEach(h => { html += `<div style="margin-bottom:.15rem;opacity:.7">▸ ${esc(h)}</div>`; });
     html += '</div>';
   }
-  if (!html) html = '<span class="dim">No intel available yet.</span>';
+  if (!html) html = '<span class="dim">No intel yet.</span>';
   document.getElementById('panel-intel').innerHTML = html;
 }
 
+// ── Candidates ────────────────────────────────────────────────
+function renderCandidates(d) {
+  if (d.error) { document.getElementById('panel-candidates').innerHTML = `<span class="error-block">${esc(d.error)}</span>`; return; }
+  const cs = d.candidates || [];
+  document.getElementById('cand-tag').textContent = `${d.passed||0}/${d.scanned||0} passed`;
+  if (!cs.length) {
+    document.getElementById('panel-candidates').innerHTML = `<span class="dim">No rule-generated candidates right now.</span><div style="font-size:10px;opacity:.3;margin-top:.3rem">scanned ${d.scanned||0} symbols · ${esc(d.timestamp||'')}</div>`;
+    return;
+  }
+  document.getElementById('panel-candidates').innerHTML = `
+    <table>
+      <thead><tr><th>Sym</th><th>Strategy</th><th>Signal</th><th>Price</th><th>RSI</th><th>SMA20</th><th>Reason</th></tr></thead>
+      <tbody>${cs.map(c => `
+        <tr>
+          <td><strong>${esc(c.symbol)}</strong></td><td>${esc(c.strategy)}</td>
+          <td><span class="badge ${c.signal==='strong'?'badge-ok':c.signal==='moderate'?'badge-warn':'badge-err'}">${esc(c.signal)}</span></td>
+          <td>$${(c.price||0).toFixed(2)}</td><td>${c.rsi!=null?c.rsi.toFixed(0):'—'}</td>
+          <td>${c.sma20!=null?'$'+c.sma20.toFixed(1):'—'}</td>
+          <td class="dim" style="font-size:10px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(c.reason)}">${esc((c.reason||'').slice(0,50))}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <div style="font-size:10px;opacity:.3;margin-top:.3rem">scanned ${d.scanned||0} symbols · ${esc((d.timestamp||'').slice(0,19))}</div>
+  `;
+}
+
+// ── Agent Log ─────────────────────────────────────────────────
+function renderAgentLog(d) {
+  if (d.error) { document.getElementById('panel-log').innerHTML = `<span class="error-block">${esc(d.error)}</span>`; return; }
+  const acts = d.actions || [];
+  document.getElementById('log-tag').textContent = `${acts.length} actions`;
+  if (!acts.length) { document.getElementById('panel-log').innerHTML = '<span class="dim">No agent actions recorded yet.</span>'; return; }
+  document.getElementById('panel-log').innerHTML = acts.map(a => {
+    const icon = a.write ? '📝' : '📊';
+    const deco = a.decision ? (a.decision==='allowed'?'✅':a.decision==='rejected'?'🚫':'⚠️') : '';
+    const err = a.error ? ' ❌' : '';
+    return `<div class="log-line">
+      <span class="log-icon">${icon}</span>
+      <span class="log-tool">${esc(a.tool)}</span>
+      ${deco ? `<span class="log-decision">${deco} ${esc(a.decision)}</span>` : ''}
+      ${err}
+      <span class="log-at">${(a.at||'').slice(5,16)}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Footer ────────────────────────────────────────────────────
 function updateFooter(status) {
-  document.getElementById('footer-uptime').textContent = status && status.bot
-    ? `uptime: ${status.bot.uptime || '---'}`
-    : 'uptime: ---';
+  document.getElementById('footer-uptime').textContent = status && status.bot ? `uptime: ${status.bot.uptime||'---'}` : 'uptime: ---';
 }
-
-function updateClock() {
-  document.getElementById('clock').textContent = new Date().toLocaleString();
-}
-
-// Enter key submits login
-document.getElementById('api-key-input').addEventListener('keydown', e => {
-  if (e.key === 'Enter') unlock();
-});
+function updateClock() { document.getElementById('clock').textContent = new Date().toLocaleString(); }
+document.getElementById('api-key-input').addEventListener('keydown', e => { if (e.key==='Enter') unlock(); });
 </script>
 </body>
 </html>
