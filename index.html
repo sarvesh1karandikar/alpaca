@@ -192,6 +192,12 @@
     <div class="panel-header"><span>📰 intel</span><span class="tag" id="intel-tag">---</span></div>
     <div class="panel-body" id="panel-intel"><span class="loading">loading…</span></div>
   </div>
+
+  <!-- Measure -->
+  <div class="panel full">
+    <div class="panel-header"><span>📐 live_vs_backtest</span><span class="tag" id="measure-tag">---</span></div>
+    <div class="panel-body" id="panel-measure"><span class="loading">loading…</span></div>
+  </div>
 </main>
 
 <footer>
@@ -248,14 +254,14 @@ async function fjson(path) {
 }
 
 async function fetchAll() {
-  const [status, risk, positions, trades, perf, intel, candidates, agentLog] = await Promise.all([
+  const [status, risk, positions, trades, perf, intel, candidates, agentLog, measure] = await Promise.all([
     fjson('/api/status'), fjson('/api/risk'), fjson('/api/positions'),
     fjson('/api/trades?limit=15'), fjson('/api/performance'), fjson('/api/intel'),
-    fjson('/api/candidates'), fjson('/api/agent-log?limit=25'),
+    fjson('/api/candidates'), fjson('/api/agent-log?limit=25'), fjson('/api/measure'),
   ]);
   renderStatus(status); renderRisk(risk); renderPositions(positions);
   renderTrades(trades); renderPerformance(perf); renderIntel(intel);
-  renderCandidates(candidates); renderAgentLog(agentLog);
+  renderCandidates(candidates); renderAgentLog(agentLog); renderMeasure(measure);
   updateFooter(status);
 }
 
@@ -427,6 +433,43 @@ function renderAgentLog(d) {
 }
 
 // ── Footer ────────────────────────────────────────────────────
+function renderMeasure(d) {
+  if (d.error) { document.getElementById('panel-measure').innerHTML = `<span class="error-block">${esc(d.error)}</span>`; return; }
+  const g = d.graduation || {};
+  const pct = g.pct || 0;
+  document.getElementById('measure-tag').textContent = `${g.completed||0}/${g.target||40} graduation`;
+  let html = '<div style="display:flex;gap:1rem;flex-wrap:wrap">';
+  // Graduation gauge
+  html += `<div style="flex:1;min-width:200px"><div style="font-size:11px;color:var(--cyan);margin-bottom:.3rem">graduation progress</div>`;
+  html += `<div class="gauge-bar"><div class="gauge-fill ${pct>80?'safe':pct>40?'warn':'danger'}" style="width:${Math.min(pct,100)}%"></div></div>`;
+  html += `<div style="font-size:10px;opacity:.5;margin-top:.2rem">${g.completed||0} of ${g.target||40} full-cycle paper trades</div></div>`;
+  // P&L summary
+  html += `<div style="flex:1;min-width:200px"><div style="font-size:11px;color:var(--cyan);margin-bottom:.3rem">pnl vs backtest</div>`;
+  html += `<div class="stat-row"><span>actual</span><span class="stat-val ${(d.total_actual_pnl||0)>=0?'green':'red'}">$${(d.total_actual_pnl||0).toFixed(2)}</span></div>`;
+  html += `<div class="stat-row"><span>momentum expected</span><span class="stat-val dim">$${(d.total_momentum_expected||0).toFixed(2)}</span></div>`;
+  html += `<div class="stat-row"><span>trend_filter expected</span><span class="stat-val dim">$${(d.total_trend_filter_expected||0).toFixed(2)}</span></div>`;
+  html += '</div></div>';
+  // Per-trade comparison table
+  const comps = d.comparisons || [];
+  if (comps.length) {
+    html += '<div style="margin-top:.6rem"><table><thead><tr><th>ID</th><th>Sym</th><th>Opened</th><th>Actual</th><th>Momentum</th><th>TrendF</th><th>Best</th><th>Δ</th></tr></thead><tbody>';
+    comps.forEach(c => {
+      const ad = (c.delta_vs_best||0) >= 0 ? 'green' : 'red';
+      html += `<tr>
+        <td>${c.trade_id}</td><td><strong>${esc(c.symbol)}</strong></td>
+        <td class="dim" style="font-size:10px">${(c.opened_at||'').slice(0,10)}</td>
+        <td class="${(c.actual_pnl||0)>=0?'green':'red'}">$${(c.actual_pnl||0).toFixed(2)}</td>
+        <td class="dim">${c.momentum_expected_pnl!=null?'$'+c.momentum_expected_pnl.toFixed(2):'—'}</td>
+        <td class="dim">${c.trend_filter_expected_pnl!=null?'$'+c.trend_filter_expected_pnl.toFixed(2):'—'}</td>
+        <td class="cyan">${esc(c.best_match||'—')}</td>
+        <td class="${ad}">${(c.delta_vs_best||0)>=0?'+':''}$${(c.delta_vs_best||0).toFixed(2)}</td>
+      </tr>`;
+    });
+    html += '</tbody></table></div>';
+  }
+  document.getElementById('panel-measure').innerHTML = html;
+}
+
 function updateFooter(status) {
   document.getElementById('footer-uptime').textContent = status && status.bot ? `uptime: ${status.bot.uptime||'---'}` : 'uptime: ---';
 }
